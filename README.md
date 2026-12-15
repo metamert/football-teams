@@ -4,6 +4,8 @@ A single page application about football teams, made for **Development of Web Ba
 
 Visitors can browse teams, search them and filter them by league. Signed-in users can add new teams through a validated form and delete teams.
 
+New to Angular? Start with **[docs/GUIDE.md](docs/GUIDE.md)**: it explains how the app works and what every file does.
+
 ## Tech stack
 
 - **Angular 21**: standalone components, signals, reactive forms, Angular Router
