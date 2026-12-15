@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /teams/{teamId} {
+      allow read: if true;
+      allow create: if request.auth != null && isValidTeam(request.resource.data);
+      allow delete: if request.auth != null;
+    }
+
+    function isValidTeam(t) {
+      return t.keys().hasOnly(['name', 'country', 'league', 'founded', 'stadium', 'capacity', 'logoUrl', 'description', 'createdBy', 'createdAt'])
+        && t.name is string && t.name.size() >= 2 && t.name.size() <= 50
+        && t.country is string && t.country.size() >= 2
+        && t.league is string && t.league.size() >= 2
+        && t.founded is int && t.founded >= 1850 && t.founded <= 2030
+        && t.stadium is string && t.stadium.size() >= 2
+        && t.capacity is int && t.capacity > 0 && t.capacity <= 200000
+        && t.logoUrl is string && t.logoUrl.matches('https?://.+')
+        && t.description is string && t.description.size() <= 500
+        && t.createdBy == request.auth.uid;
+    }
+  }
+}
