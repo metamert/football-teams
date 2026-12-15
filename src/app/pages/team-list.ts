@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toast } from '@spartan-ng/brain/sonner';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideSearch } from '@ng-icons/lucide';
@@ -8,6 +9,7 @@ import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { HlmSkeletonImports } from '@spartan-ng/helm/skeleton';
+import { HlmSpinnerImports } from '@spartan-ng/helm/spinner';
 import { AuthService } from '../services/auth.service';
 import { TeamService } from '../services/team.service';
 import { TeamCard } from '../shared/team-card';
@@ -22,6 +24,7 @@ import { TeamCard } from '../shared/team-card';
     HlmInputImports,
     HlmNativeSelectImports,
     HlmSkeletonImports,
+    HlmSpinnerImports,
     TeamCard,
   ],
   providers: [provideIcons({ lucideSearch, lucidePlus })],
@@ -83,10 +86,34 @@ import { TeamCard } from '../shared/team-card';
           <app-team-card [team]="team" />
         } @empty {
           <div hlmEmpty class="col-span-full border">
-            <div hlmEmptyHeader>
-              <h3 hlmEmptyTitle>No teams found</h3>
-              <p hlmEmptyDescription>Try another search or league.</p>
-            </div>
+            @if (teams.teams().length === 0) {
+              <div hlmEmptyHeader>
+                <h3 hlmEmptyTitle>No teams yet</h3>
+                <p hlmEmptyDescription>
+                  @if (auth.user()) {
+                    Add a team yourself, or load some well-known clubs to get started.
+                  } @else {
+                    Log in to add the first team.
+                  }
+                </p>
+              </div>
+              @if (auth.user()) {
+                <div hlmEmptyContent class="flex-row justify-center">
+                  <button hlmBtn variant="outline" [disabled]="loadingExamples()" (click)="addExamples()">
+                    @if (loadingExamples()) {
+                      <hlm-spinner />
+                    }
+                    Add example teams
+                  </button>
+                  <a hlmBtn routerLink="/teams/new"><ng-icon name="lucidePlus" /> Add team</a>
+                </div>
+              }
+            } @else {
+              <div hlmEmptyHeader>
+                <h3 hlmEmptyTitle>No teams found</h3>
+                <p hlmEmptyDescription>Try another search or league.</p>
+              </div>
+            }
           </div>
         }
       }
@@ -98,6 +125,7 @@ export default class TeamList {
   protected readonly teams = inject(TeamService);
 
   protected readonly search = signal('');
+  protected readonly loadingExamples = signal(false);
   protected readonly league = signal('');
 
   protected readonly filtered = computed(() => {
@@ -109,4 +137,16 @@ export default class TeamList {
         (!term || [t.name, t.country, t.stadium].some((v) => v.toLowerCase().includes(term))),
     );
   });
+
+  protected async addExamples() {
+    this.loadingExamples.set(true);
+    try {
+      const count = await this.teams.addExamples();
+      toast.success(`${count} example teams were added.`);
+    } catch {
+      toast.error('The example teams could not be added.');
+    } finally {
+      this.loadingExamples.set(false);
+    }
+  }
 }

@@ -8,8 +8,10 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../core/firebase';
+import { EXAMPLE_TEAMS } from '../data/example-teams';
 import { NewTeam, Team } from '../models/team';
 
 /**
@@ -58,6 +60,22 @@ export class TeamService {
       createdAt: serverTimestamp(),
     });
     return ref.id;
+  }
+
+  /** Adds the example teams in one batch, so either all of them are saved or none. */
+  async addExamples(): Promise<number> {
+    const user = auth.currentUser;
+    if (!user) throw new Error('You must be signed in to add teams.');
+    const batch = writeBatch(db);
+    for (const team of EXAMPLE_TEAMS) {
+      batch.set(doc(this.teamsCollection), {
+        ...team,
+        createdBy: user.uid,
+        createdAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    return EXAMPLE_TEAMS.length;
   }
 
   /** Deletes a team. Only works for a signed-in user (see firestore.rules). */

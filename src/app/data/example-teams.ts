@@ -1,27 +1,9 @@
-// Adds 14 example teams to Firestore so the site is not empty.
-//
-// The security rules only let signed-in users write, so the script signs in first.
-// Create a user in the Firebase console (Authentication > Users > Add user), then run:
-//
-//   SEED_EMAIL=you@example.com SEED_PASSWORD=yourpassword npm run seed
-//
-// It does nothing when the "teams" collection already has teams.
-
-import { initializeApp } from 'firebase/app';
-import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
-import { addDoc, collection, getDocs, getFirestore, limit, query, serverTimestamp } from 'firebase/firestore';
-
-const firebaseConfig = {
-  apiKey: 'AIzaSyBNEeeaifDwdxyk446UnqJofaZp9v-YWFY',
-  authDomain: 'football-teams-c237b.firebaseapp.com',
-  projectId: 'football-teams-c237b',
-  storageBucket: 'football-teams-c237b.firebasestorage.app',
-  messagingSenderId: '269118727384',
-  appId: '1:269118727384:web:73a33094c9264bb6a763ad',
-};
+import { NewTeam } from '../models/team';
 
 const W = 'https://thumb.wikimedia.org/wikipedia';
-const teams = [
+
+/** Example teams that a signed-in user can load into an empty database. */
+export const EXAMPLE_TEAMS: NewTeam[] = [
   { name: 'Galatasaray', country: 'Türkiye', league: 'Süper Lig', founded: 1905, stadium: 'RAMS Park', capacity: 52223,
     logoUrl: `${W}/commons/thumb/0/07/Galatasaray_S.K._Logo_2026_5-stars.svg/330px-Galatasaray_S.K._Logo_2026_5-stars.svg.png`,
     description: 'Istanbul club and the first Turkish team to win a UEFA competition, the UEFA Cup in 2000.' },
@@ -64,31 +46,13 @@ const teams = [
   { name: 'Benfica', country: 'Portugal', league: 'Primeira Liga', founded: 1904, stadium: 'Estádio da Luz', capacity: 64642,
     logoUrl: `${W}/en/thumb/a/a2/SL_Benfica_logo.svg/330px-SL_Benfica_logo.svg.png`,
     description: 'Lisbon club and two-time European champion in the 1960s.' },
+  { name: 'Hammarby', country: 'Sweden', league: 'Allsvenskan', founded: 1915, stadium: '3Arena', capacity: 30000,
+    logoUrl: `${W}/en/thumb/0/0a/Hammarby_IF_logo.svg/330px-Hammarby_IF_logo.svg.png`,
+    description: 'Stockholm club from Södermalm, known for one of the loudest supporter cultures in Sweden.' },
+  { name: 'AIK', country: 'Sweden', league: 'Allsvenskan', founded: 1891, stadium: 'Strawberry Arena', capacity: 50000,
+    logoUrl: `${W}/en/thumb/8/81/AIK_Fotboll_%28shield%29.svg/330px-AIK_Fotboll_%28shield%29.svg.png`,
+    description: 'Allmänna Idrottsklubben from Solna, playing at the national stadium of Sweden.' },
+  { name: 'Djurgården', country: 'Sweden', league: 'Allsvenskan', founded: 1891, stadium: '3Arena', capacity: 30000,
+    logoUrl: `${W}/commons/thumb/e/e6/Djurgardens_IF_logo.svg/330px-Djurgardens_IF_logo.svg.png`,
+    description: 'Founded on the island of Djurgården in Stockholm; shares 3Arena with Hammarby.' },
 ];
-
-const email = process.env.SEED_EMAIL;
-const password = process.env.SEED_PASSWORD;
-if (!email || !password) {
-  console.error('Set SEED_EMAIL and SEED_PASSWORD to a user from Firebase Authentication.');
-  process.exit(1);
-}
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-const { user } = await signInWithEmailAndPassword(auth, email, password);
-const teamsCollection = collection(db, 'teams');
-
-const existing = await getDocs(query(teamsCollection, limit(1)));
-if (!existing.empty) {
-  console.log('The teams collection already has data. Nothing was added.');
-  process.exit(0);
-}
-
-for (const team of teams) {
-  await addDoc(teamsCollection, { ...team, createdBy: user.uid, createdAt: serverTimestamp() });
-  console.log(`Added ${team.name}`);
-}
-console.log(`Done: ${teams.length} teams added.`);
-process.exit(0);

@@ -49,11 +49,7 @@ Firebase console → **Authentication** → **Users** → **Add user**. Enter an
 
 ### Example data
 
-To fill an empty database with 14 example teams, sign in as a user from Firebase Authentication:
-
-```bash
-SEED_EMAIL=you@example.com SEED_PASSWORD=yourpassword npm run seed
-```
+When the database is empty, a signed-in user sees an **Add example teams** button on the Teams page. It adds 17 well-known clubs (`src/app/data/example-teams.ts`) in one batch.
 
 ## Project structure
 
